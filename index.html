@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FWEE 재고관리 시스템 v4</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .header .status {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 16px 24px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 600;
+            color: #6c757d;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab:hover {
+            background: #e9ecef;
+            color: #495057;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            background: white;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 12px;
+            padding: 60px 40px;
+            text-align: center;
+            background: #f8f9ff;
+            margin-bottom: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .upload-area.dragover {
+            background: #e6e9ff;
+            border-color: #764ba2;
+        }
+
+        .upload-area input[type="file"] {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #ffc107;
+            color: #212529;
+        }
+
+        .search-box {
+            position: relative;
+            margin-bottom: 24px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 14px 48px 14px 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+            margin-bottom: 24px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th {
+            background: #f8f9fa;
+            padding: 14px 16px;
+            text-align: left;
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 2px solid #dee2e6;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        th:hover {
+            background: #e9ecef;
+        }
+
+        th.sortable:after {
+            content: ' ⇅';
+            opacity: 0.3;
+        }
+
+        th.sort-asc:after {
+            content: ' ↑';
+            opacity: 1;
+        }
+
+        th.sort-desc:after {
+            content: ' ↓';
+            opacity: 1;
+        }
+
+        td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        tr:hover {
+            background: #f8f9ff;
+        }
+
+        tr.selected {
+            background: #e6f3ff !important;
+        }
+
+        .badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .badge-success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge-warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .badge-danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .badge-info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .badge-primary {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .badge-code-change {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .badge-recheck {
+            background: #e7e7ff;
+            color: #4040ff;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 24px;
+        }
+
+        .card h3 {
+            margin-bottom: 16px;
+            color: #495057;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 24px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-card.green {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .stat-card.orange {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .stat-card.blue {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .alert {
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-danger {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .file-info {
+            background: #e9ecef;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .action-bar {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .template-section {
+            background: #e7f3ff;
+            border: 2px solid #2196F3;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .template-section h4 {
+            color: #1976D2;
+            margin-bottom: 16px;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 16px;
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .filter-bar label {
+            font-weight: 600;
+            color: #495057;
+            margin-right: 8px;
+        }
+
+        .filter-bar select {
+            padding: 8px 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .checkbox-cell {
+            text-align: center;
+        }
+
+        .checkbox-cell input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .selected-count-badge {
+            background: #667eea;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💄 FWEE 재고관리 시스템 v4</h1>
+            <div class="status" id="uploadStatus">파일 업로드 대기중</div>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('upload')">📤 재고 업로드</div>
+            <div class="tab" onclick="switchTab('check')">🔍 재고 검토</div>
+            <div class="tab" onclick="switchTab('dashboard')">📊 재고 현황</div>
+        </div>
+
+        <div class="content">
+            <!-- 탭 1: 재고 업로드 -->
+            <div id="upload-tab" class="tab-content active">
+                <div class="card">
+                    <h3>📁 FWEE 재고 파일 업로드</h3>
+                    <p style="color: #6c757d; margin-bottom: 20px;">매일 아침 최신 재고 파일을 업로드해주세요.</p>
+                    
+                    <div class="upload-area" id="uploadArea" onclick="document.getElementById('inventoryFile').click()">
+                        <div class="upload-icon">📂</div>
+                        <h3>FWEE 재고 파일</h3>
+                        <p style="color: #6c757d; margin-top: 12px;">FWEE 시트 포함 필수</p>
+                        <input type="file" id="inventoryFile" accept=".xlsx,.xls" onchange="handleFileUpload(event, 'inventory')">
+                    </div>
+
+                    <div id="fileInfo" style="display: none;" class="file-info">
+                        <div>
+                            <strong id="fileName"></strong>
+                            <div style="color: #6c757d; font-size: 14px; margin-top: 4px;" id="fileDetails"></div>
+                        </div>
+                        <button class="btn btn-secondary" onclick="clearFile('inventory')">다시 업로드</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>📋 코드변경 파일 업로드 (선택)</h3>
+                    <p style="color: #6c757d; margin-bottom: 20px;">품번 변경 확인이 필요한 경우 업로드하세요.</p>
+                    
+                    <div class="upload-area" id="codeChangeUploadArea" onclick="document.getElementById('codeChangeFile').click()">
+                        <div class="upload-icon">📝</div>
+                        <h3>코드변경 파일</h3>
+                        <p style="color: #6c757d; margin-top: 12px;">선택 사항</p>
+                        <input type="file" id="codeChangeFile" accept=".xlsx,.xls" onchange="handleFileUpload(event, 'codeChange')">
+                    </div>
+
+                    <div id="codeChangeFileInfo" style="display: none;" class="file-info">
+                        <div>
+                            <strong id="codeChangeFileName"></strong>
+                            <div style="color: #6c757d; font-size: 14px; margin-top: 4px;" id="codeChangeFileDetails"></div>
+                        </div>
+                        <button class="btn btn-secondary" onclick="clearFile('codeChange')">다시 업로드</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 탭 2: 재고 검토 -->
+            <div id="check-tab" class="tab-content">
+                <div class="template-section">
+                    <h4>📋 출고 요청 엑셀 양식 (v4 업그레이드)</h4>
+                    <p style="color: #1565C0; margin-bottom: 12px;">거래처, 인보이스, 출고일정 정보가 추가된 양식입니다.</p>
+                    
+                    <div style="background: white; padding: 16px; border-radius: 8px; margin-top: 12px; overflow-x: auto;">
+                        <table style="width: 100%; border: 1px solid #ddd; font-size: 13px;">
+                            <thead>
+                                <tr style="background: #f0f0f0;">
+                                    <th style="border: 1px solid #ddd; padding: 8px;">팀명</th>
+                                    <th style="border: 1px solid #ddd; padding: 8px;">담당자</th>
+                                    <th style="border: 1px solid #ddd; padding: 8px;">거래처</th>
+                                    <th style="border: 1px solid #ddd; padding: 8px;">인보이스</th>
+                                    <th style="border: 1px solid #ddd; padding: 8px;">제품코드</th>
+                                    <th style="border: 1px solid #ddd; padding: 8px;">수량</th>
+                                    <th style="border: 1px solid #ddd; padding: 8px;">출고일정</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td style="border: 1px solid #ddd; padding: 8px;">B2B해외영업1팀</td>
+                                    <td style="border: 1px solid #ddd; padding: 8px;">홍길동</td>
+                                    <td style="border: 1px solid #ddd; padding: 8px;">(주)ABC컴퍼니</td>
+                                    <td style="border: 1px solid #ddd; padding: 8px;">INV2024-001</td>
+                                    <td style="border: 1px solid #ddd; padding: 8px;">21A09251186</td>
+                                    <td style="border: 1px solid #ddd; padding: 8px;">50</td>
+                                    <td style="border: 1px solid #ddd; padding: 8px;">2026-02-20</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div style="margin-top: 16px; display: flex; gap: 12px;">
+                        <button class="btn btn-info" onclick="downloadTemplate()">📥 양식 다운로드</button>
+                        <button class="btn btn-primary" onclick="document.getElementById('requestFile').click()">
+                            📤 출고 요청 파일 업로드
+                        </button>
+                    </div>
+                    <input type="file" id="requestFile" accept=".xlsx,.xls" style="display: none;" onchange="handleRequestFileUpload(event)">
+                </div>
+
+                <div class="card" id="requestListCard" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                        <h3 style="margin: 0;">📦 출고 요청 품목</h3>
+                        <div style="display: flex; gap: 12px; align-items: center;">
+                            <span class="selected-count-badge" id="selectedCountBadge">선택: 0개 / 전체: 0개</span>
+                            <button class="btn btn-secondary" onclick="clearRequests()">목록 초기화</button>
+                        </div>
+                    </div>
+
+                    <div class="filter-bar">
+                        <label>필터:</label>
+                        <select id="statusFilter" onchange="applyFilters()">
+                            <option value="all">전체</option>
+                            <option value="available">출고가능만</option>
+                            <option value="insufficient">재고부족만</option>
+                            <option value="code-change">코드변경만</option>
+                            <option value="recheck">재검토만</option>
+                        </select>
+                        
+                        <label style="margin-left: 16px;">정렬:</label>
+                        <select id="sortBy" onchange="applySorting()">
+                            <option value="none">기본순서</option>
+                            <option value="code-asc">제품코드 ↑</option>
+                            <option value="code-desc">제품코드 ↓</option>
+                            <option value="qty-asc">수량 ↑</option>
+                            <option value="qty-desc">수량 ↓</option>
+                            <option value="status">상태별</option>
+                        </select>
+                    </div>
+
+                    <div class="table-container">
+                        <table id="requestTable">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50px;">
+                                        <input type="checkbox" id="selectAllRequests" onchange="toggleSelectAllRequests()">
+                                    </th>
+                                    <th>No</th>
+                                    <th>팀명</th>
+                                    <th>담당자</th>
+                                    <th>거래처</th>
+                                    <th>인보이스</th>
+                                    <th>제품코드</th>
+                                    <th>품명</th>
+                                    <th>수량</th>
+                                    <th>출고일정</th>
+                                    <th>가용재고</th>
+                                    <th>출고 검토</th>
+                                    <th>재검토수량</th>
+                                </tr>
+                            </thead>
+                            <tbody id="requestTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="action-bar">
+                        <div>
+                            <button class="btn btn-warning" onclick="exportRequestResult()">💾 검토결과 다운로드</button>
+                        </div>
+                        <div style="display: flex; gap: 12px;">
+                            <button class="btn btn-primary" onclick="checkInventory()">🔍 재고 검토</button>
+                            <button class="btn btn-success" onclick="confirmRequest()">✅ 선택 품목 출고확정</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 탭 3: 재고 현황 -->
+            <div id="dashboard-tab" class="tab-content">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalSKU">0</div>
+                        <div class="stat-label">전체 SKU</div>
+                    </div>
+                    <div class="stat-card green">
+                        <div class="stat-value" id="availableSKU">0</div>
+                        <div class="stat-label">재고 있음</div>
+                    </div>
+                    <div class="stat-card orange">
+                        <div class="stat-value" id="lowStockSKU">0</div>
+                        <div class="stat-label">재고 부족</div>
+                    </div>
+                    <div class="stat-card blue">
+                        <div class="stat-value" id="outOfStockSKU">0</div>
+                        <div class="stat-label">품절</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>📦 전체 재고 현황</h3>
+                    
+                    <div class="filter-bar">
+                        <label>필터:</label>
+                        <select id="dashboardFilter" onchange="applyDashboardFilter()">
+                            <option value="all">전체</option>
+                            <option value="available">재고있음</option>
+                            <option value="low">재고부족</option>
+                            <option value="out">품절</option>
+                            <option value="allocated">할당품목만</option>
+                        </select>
+                        
+                        <label style="margin-left: 16px;">정렬:</label>
+                        <select id="dashboardSort" onchange="applyDashboardSort()">
+                            <option value="none">기본순서</option>
+                            <option value="code-asc">제품코드 ↑</option>
+                            <option value="code-desc">제품코드 ↓</option>
+                            <option value="stock-asc">재고 ↑</option>
+                            <option value="stock-desc">재고 ↓</option>
+                        </select>
+                    </div>
+
+                    <div class="search-box">
+                        <input type="text" id="dashboardSearch" placeholder="제품코드 또는 품명으로 검색..." onkeyup="filterDashboardTable()">
+                        <span class="search-icon">🔍</span>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table id="dashboardTable">
+                            <thead>
+                                <tr>
+                                    <th>제품코드</th>
+                                    <th>품명</th>
+                                    <th>할당관리</th>
+                                    <th>가용재고</th>
+                                    <th>안전재고</th>
+                                    <th>실가용재고</th>
+                                    <th>상태</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashboardTableBody">
+                                <tr>
+                                    <td colspan="7" style="text-align: center; padding: 40px; color: #6c757d;">
+                                        먼저 재고 파일을 업로드해주세요.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 전역 변수
+        let inventoryData = [];
+        let codeChangeData = {};
+        let requestItems = [];
+        let workbook = null;
+        let currentTab = 'upload';
+        let currentDate = new Date();
+        
+        const teamList = [
+            'B2B해외영업1팀',
+            'B2B해외영업 2파트',
+            'B2C해외영업팀 1파트',
+            '아지트 영업파트',
+            '국내채널운영2팀',
+            'B2C해외영업팀',
+            '일본마케팅팀',
+            '국내마케팅1팀',
+            '글로벌마케팅 2파트',
+            '글로벌마케팅 3파트'
+        ];
+
+        // 영업일 계산 (토, 일 제외)
+        function addBusinessDays(date, days) {
+            let result = new Date(date);
+            let addedDays = 0;
+            while (addedDays < days) {
+                result.setDate(result.getDate() + 1);
+                if (result.getDay() !== 0 && result.getDay() !== 6) {
+                    addedDays++;
+                }
+            }
+            return result;
+        }
+
+        function businessDaysDiff(date1, date2) {
+            let count = 0;
+            let current = new Date(date1);
+            while (current < date2) {
+                if (current.getDay() !== 0 && current.getDay() !== 6) {
+                    count++;
+                }
+                current.setDate(current.getDate() + 1);
+            }
+            return count;
+        }
+
+        function formatDate(date) {
+            if (!date) return '';
+            const d = new Date(date);
+            return `${d.getMonth() + 1}/${d.getDate()}`;
+        }
+
+        // 탭 전환
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName + '-tab').classList.add('active');
+            currentTab = tabName;
+
+            if (tabName === 'dashboard' && inventoryData.length > 0) {
+                updateDashboard();
+            }
+        }
+
+        // 파일 업로드 처리
+        function handleFileUpload(event, type) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const wb = XLSX.read(data, {type: 'array'});
+                
+                if (type === 'inventory') {
+                    handleInventoryFile(wb, file);
+                } else if (type === 'codeChange') {
+                    handleCodeChangeFile(wb, file);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function handleInventoryFile(wb, file) {
+            if (!wb.SheetNames.includes('FWEE')) {
+                alert('❌ FWEE 시트를 찾을 수 없습니다.');
+                return;
+            }
+
+            workbook = wb;
+            const worksheet = wb.Sheets['FWEE'];
+            const jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 1});
+            
+            const headers = jsonData[5];
+            const dataRows = jsonData.slice(6);
+            
+            inventoryData = [];
+            dataRows.forEach(row => {
+                const code = row[2];
+                const name = row[4];
+                const availableStock = row[8] || 0;
+                const safetyStockBase = row[7] || 0; // H열: B2C 1개월 출고량
+                const isAllocated = row[12];
+                const incomingQty = row[9] || 0;
+                const incomingDate = row[10] ? new Date(row[10]) : null;
+                
+                if (code && name) {
+                    const safetyStock = Math.floor(safetyStockBase / 3);
+                    const realAvailableStock = Math.max(0, availableStock - safetyStock);
+                    
+                    const item = {
+                        code: code,
+                        name: name,
+                        availableStock: typeof availableStock === 'number' ? availableStock : 0,
+                        safetyStock: safetyStock,
+                        realAvailableStock: realAvailableStock,
+                        isAllocated: isAllocated === 'O',
+                        incomingQty: incomingQty,
+                        incomingDate: incomingDate,
+                        teamAllocations: {}
+                    };
+                    
+                    teamList.forEach(teamName => {
+                        const colIndex = headers.indexOf(teamName);
+                        if (colIndex !== -1) {
+                            item.teamAllocations[teamName] = row[colIndex] || 0;
+                        }
+                    });
+                    
+                    inventoryData.push(item);
+                }
+            });
+            
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileDetails').textContent = 
+                `${inventoryData.length}개 품목 로드됨`;
+            document.getElementById('fileInfo').style.display = 'flex';
+            document.getElementById('uploadStatus').textContent = '✅ FWEE 파일 로드 완료';
+            document.getElementById('uploadStatus').style.background = 'rgba(40, 167, 69, 0.3)';
+
+            updateDashboard();
+            alert(`✅ ${inventoryData.length}개 품목이 로드되었습니다!`);
+        }
+
+        function handleCodeChangeFile(wb, file) {
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            const jsonData = XLSX.utils.sheet_to_json(ws);
+            
+            codeChangeData = {};
+            jsonData.forEach(row => {
+                const oldCode = row['품절 코드'];
+                const newCode = row['품번 대체 출고'];
+                if (oldCode && newCode) {
+                    codeChangeData[oldCode] = newCode;
+                }
+            });
+            
+            document.getElementById('codeChangeFileName').textContent = file.name;
+            document.getElementById('codeChangeFileDetails').textContent = 
+                `${Object.keys(codeChangeData).length}개 코드 변경 매핑`;
+            document.getElementById('codeChangeFileInfo').style.display = 'flex';
+            
+            alert(`✅ ${Object.keys(codeChangeData).length}개 코드 변경 정보가 로드되었습니다!`);
+        }
+
+        function clearFile(type) {
+            if (type === 'inventory') {
+                inventoryData = [];
+                requestItems = [];
+                workbook = null;
+                document.getElementById('inventoryFile').value = '';
+                document.getElementById('fileInfo').style.display = 'none';
+                document.getElementById('uploadStatus').textContent = '파일 업로드 대기중';
+                document.getElementById('uploadStatus').style.background = 'rgba(255,255,255,0.2)';
+                document.getElementById('requestListCard').style.display = 'none';
+            } else if (type === 'codeChange') {
+                codeChangeData = {};
+                document.getElementById('codeChangeFile').value = '';
+                document.getElementById('codeChangeFileInfo').style.display = 'none';
+            }
+        }
+
+        // 양식 다운로드
+        function downloadTemplate() {
+            const template = [
+                ['팀명', '담당자', '거래처', '인보이스', '제품코드', '수량', '출고일정'],
+                ['B2B해외영업1팀', '홍길동', '(주)ABC컴퍼니', 'INV2024-001', '21A09251186', 50, '2026-02-20'],
+                ['B2B해외영업1팀', '홍길동', '(주)ABC컴퍼니', 'INV2024-001', '21A09251188', 30, '2026-02-20'],
+                ['', '', '', '', '', '', ''],
+                ['※ 팀명은 다음 중 하나를 정확히 입력하세요:', '', '', '', '', '', ''],
+                ...teamList.map(team => [team, '', '', '', '', '', ''])
+            ];
+
+            const ws = XLSX.utils.aoa_to_sheet(template);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "출고요청양식");
+            
+            XLSX.writeFile(wb, "FWEE_출고요청_양식_v4.xlsx");
+        }
+
+        // 출고 요청 파일 업로드
+        function handleRequestFileUpload(event) {
+            if (!inventoryData.length) {
+                alert('❌ 먼저 FWEE 재고 파일을 업로드해주세요.');
+                return;
+            }
+
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const wb = XLSX.read(data, {type: 'array'});
+                const ws = wb.Sheets[wb.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(ws);
+                
+                requestItems = [];
+                let errors = [];
+                
+                jsonData.forEach((row, index) => {
+                    const teamName = row['팀명'];
+                    const requester = row['담당자'];
+                    const client = row['거래처'] || '';
+                    const invoice = row['인보이스'] || '';
+                    const code = row['제품코드'];
+                    const quantity = parseInt(row['수량']) || 0;
+                    const shipDate = row['출고일정'] ? new Date(row['출고일정']) : null;
+                    
+                    if (!teamName || !requester || !code || !quantity) {
+                        errors.push(`${index + 2}행: 필수 항목 누락 (팀명, 담당자, 제품코드, 수량)`);
+                        return;
+                    }
+                    
+                    if (!teamList.includes(teamName)) {
+                        errors.push(`${index + 2}행: 잘못된 팀명 "${teamName}"`);
+                        return;
+                    }
+                    
+                    const item = inventoryData.find(inv => inv.code === code);
+                    if (!item) {
+                        errors.push(`${index + 2}행: 제품코드 "${code}" 를 찾을 수 없음`);
+                        return;
+                    }
+                    
+                    requestItems.push({
+                        teamName,
+                        requester,
+                        client,
+                        invoice,
+                        code,
+                        name: item.name,
+                        quantity,
+                        shipDate,
+                        isAllocated: item.isAllocated,
+                        availableStock: item.realAvailableStock,
+                        teamStock: item.teamAllocations[teamName] || 0,
+                        incomingQty: item.incomingQty,
+                        incomingDate: item.incomingDate,
+                        checked: false,
+                        selected: false,
+                        reviewComment: '',
+                        recheckQty: 0
+                    });
+                });
+                
+                if (errors.length > 0) {
+                    alert('⚠️ 다음 오류가 발견되었습니다:\n\n' + errors.join('\n'));
+                }
+                
+                if (requestItems.length > 0) {
+                    updateRequestTable();
+                    document.getElementById('requestListCard').style.display = 'block';
+                    alert(`✅ ${requestItems.length}개 품목이 로드되었습니다!`);
+                } else {
+                    alert('❌ 유효한 데이터가 없습니다.');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 요청 테이블 업데이트
+        function updateRequestTable() {
+            let html = '';
+            requestItems.forEach((item, index) => {
+                const statusClass = item.selected ? 'selected' : '';
+                const reviewBadge = getReviewBadge(item);
+                
+                html += `
+                    <tr class="${statusClass}">
+                        <td class="checkbox-cell">
+                            <input type="checkbox" ${item.selected ? 'checked' : ''} onchange="toggleRequestItem(${index})">
+                        </td>
+                        <td>${index + 1}</td>
+                        <td><strong>${item.teamName}</strong></td>
+                        <td>${item.requester}</td>
+                        <td>${item.client || '-'}</td>
+                        <td>${item.invoice || '-'}</td>
+                        <td>${item.code}</td>
+                        <td>${item.name}</td>
+                        <td><strong>${item.quantity}</strong></td>
+                        <td>${item.shipDate ? formatDate(item.shipDate) : '-'}</td>
+                        <td>${item.availableStock}</td>
+                        <td>${reviewBadge}</td>
+                        <td>${item.recheckQty || '-'}</td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('requestTableBody').innerHTML = html;
+            updateSelectedCount();
+        }
+
+        function getReviewBadge(item) {
+            if (!item.checked) {
+                return '<span class="badge" style="background: #e9ecef; color: #6c757d;">미검토</span>';
+            }
+            
+            let badges = [];
+            
+            // 코드변경 확인
+            if (codeChangeData[item.code]) {
+                badges.push('<span class="badge badge-code-change">코드변경 확인</span>');
+            }
+            
+            // 입고일정 재검토
+            if (item.reviewComment && item.reviewComment.includes('재검토')) {
+                badges.push(`<span class="badge badge-recheck">${item.reviewComment}</span>`);
+            }
+            
+            // 재고 가능/불가
+            if (item.canShip) {
+                badges.push('<span class="badge badge-success">✅ 가능</span>');
+            } else {
+                badges.push('<span class="badge badge-danger">❌ 불가</span>');
+            }
+            
+            return badges.join(' ');
+        }
+
+        function toggleRequestItem(index) {
+            requestItems[index].selected = !requestItems[index].selected;
+            updateRequestTable();
+        }
+
+        function toggleSelectAllRequests() {
+            const checked = document.getElementById('selectAllRequests').checked;
+            requestItems.forEach(item => item.selected = checked);
+            updateRequestTable();
+        }
+
+        function updateSelectedCount() {
+            const selectedCount = requestItems.filter(item => item.selected).length;
+            const totalCount = requestItems.length;
+            document.getElementById('selectedCountBadge').textContent = 
+                `선택: ${selectedCount}개 / 전체: ${totalCount}개`;
+        }
+
+        function clearRequests() {
+            if (confirm('출고 요청 목록을 초기화하시겠습니까?')) {
+                requestItems = [];
+                document.getElementById('requestListCard').style.display = 'none';
+                document.getElementById('requestFile').value = '';
+            }
+        }
+
+        // 재고 검토
+        function checkInventory() {
+            if (!inventoryData.length) {
+                alert('❌ 먼저 재고 파일을 업로드해주세요.');
+                return;
+            }
+
+            if (requestItems.length === 0) {
+                alert('❌ 출고 요청 파일을 업로드해주세요.');
+                return;
+            }
+
+            requestItems.forEach(item => {
+                item.checked = true;
+                item.reviewComment = '';
+                item.recheckQty = 0;
+                
+                // 1. 코드변경 확인
+                if (codeChangeData[item.code]) {
+                    item.reviewComment = '코드변경 확인';
+                }
+                
+                // 2. 재고 가능 여부 확인
+                if (item.isAllocated) {
+                    item.canShip = item.teamStock >= item.quantity;
+                } else {
+                    item.canShip = item.availableStock >= item.quantity;
+                }
+                
+                // 3. 입고일정 재검토 (재고 부족 시)
+                if (!item.canShip && item.shipDate && item.incomingDate) {
+                    const businessDays = businessDaysDiff(currentDate, item.shipDate);
+                    const incomingBusinessDays = businessDaysDiff(currentDate, item.incomingDate);
+                    
+                    // 출고일정까지 영업일 기준 3일 이상 남고, 입고일이 출고일 전인 경우
+                    if (businessDays >= 3 && item.incomingDate < item.shipDate) {
+                        const recheckDate = addBusinessDays(item.incomingDate, 1);
+                        item.reviewComment = (item.reviewComment ? item.reviewComment + ', ' : '') + 
+                            `${formatDate(recheckDate)} 재검토`;
+                        item.recheckQty = item.quantity;
+                    }
+                }
+                
+                // 재검토가 없고 불가인 경우
+                if (!item.canShip && !item.reviewComment.includes('재검토')) {
+                    item.recheckQty = item.quantity;
+                }
+            });
+
+            updateRequestTable();
+            
+            const availableCount = requestItems.filter(item => item.canShip).length;
+            const totalCount = requestItems.length;
+            
+            if (availableCount === totalCount) {
+                alert(`✅ 재고 검토 완료!\n\n모든 품목 출고 가능 (${availableCount}/${totalCount})`);
+            } else {
+                alert(`⚠️ 재고 검토 완료!\n\n출고 가능: ${availableCount}개\n재고 부족: ${totalCount - availableCount}개`);
+            }
+        }
+
+        // 검토결과 다운로드
+        function exportRequestResult() {
+            if (requestItems.length === 0) {
+                alert('❌ 출고 요청 품목이 없습니다.');
+                return;
+            }
+
+            const exportData = requestItems.map((item, index) => ({
+                'No': index + 1,
+                '팀명': item.teamName,
+                '담당자': item.requester,
+                '거래처': item.client || '',
+                '인보이스 no.': item.invoice || '',
+                '제품코드': item.code,
+                '제품명': item.name,
+                '요청수량': item.quantity,
+                '출고예정일': item.shipDate ? formatDate(item.shipDate) : '',
+                '출고 검토': item.reviewComment || (item.canShip ? '가능' : '불가'),
+                '재검토수량': item.recheckQty || ''
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "재고검토");
+            
+            const today = new Date();
+            const dateStr = `${today.getFullYear()}${String(today.getMonth()+1).padStart(2,'0')}${String(today.getDate()).padStart(2,'0')}`;
+            XLSX.writeFile(wb, `글로벌B2B_재고검토_${dateStr}.xlsx`);
+        }
+
+        // 출고 확정 (선택된 품목만)
+        function confirmRequest() {
+            const selectedItems = requestItems.filter(item => item.selected);
+            
+            if (selectedItems.length === 0) {
+                alert('❌ 출고할 품목을 선택해주세요.');
+                return;
+            }
+
+            const uncheckedItems = selectedItems.filter(item => !item.checked);
+            if (uncheckedItems.length > 0) {
+                alert('❌ 선택한 품목 중 검토되지 않은 항목이 있습니다.\n먼저 "재고 검토"를 실행해주세요.');
+                return;
+            }
+
+            const unavailableItems = selectedItems.filter(item => !item.canShip);
+            if (unavailableItems.length > 0) {
+                alert('❌ 선택한 품목 중 재고가 부족한 항목이 있습니다.');
+                return;
+            }
+
+            if (!confirm(`선택한 ${selectedItems.length}개 품목을 출고 확정하시겠습니까?\n\n재고가 자동으로 차감됩니다.`)) {
+                return;
+            }
+
+            // 재고 차감
+            selectedItems.forEach(reqItem => {
+                const invItem = inventoryData.find(inv => inv.code === reqItem.code);
+                if (invItem) {
+                    if (reqItem.isAllocated) {
+                        invItem.teamAllocations[reqItem.teamName] = 
+                            (invItem.teamAllocations[reqItem.teamName] || 0) - reqItem.quantity;
+                    } else {
+                        invItem.availableStock -= reqItem.quantity;
+                        invItem.realAvailableStock = Math.max(0, invItem.availableStock - invItem.safetyStock);
+                    }
+                }
+            });
+
+            // 엑셀 업데이트 및 다운로드
+            updateExcelAndDownload();
+
+            alert(`✅ ${selectedItems.length}개 품목 출고가 확정되었습니다!\n\n업데이트된 재고 파일이 다운로드됩니다.`);
+            
+            // 확정된 품목만 목록에서 제거
+            requestItems = requestItems.filter(item => !item.selected);
+            if (requestItems.length > 0) {
+                updateRequestTable();
+            } else {
+                document.getElementById('requestListCard').style.display = 'none';
+            }
+            updateDashboard();
+        }
+
+        // 엑셀 업데이트
+        function updateExcelAndDownload() {
+            if (!workbook) return;
+
+            const ws = workbook.Sheets['FWEE'];
+            const headers = XLSX.utils.sheet_to_json(ws, {header: 1})[5];
+            
+            inventoryData.forEach((item, index) => {
+                const rowNum = index + 7;
+                
+                const cellI = XLSX.utils.encode_cell({r: rowNum, c: 8});
+                ws[cellI] = { v: item.availableStock, t: 'n' };
+                
+                if (item.isAllocated) {
+                    teamList.forEach(teamName => {
+                        const colIndex = headers.indexOf(teamName);
+                        if (colIndex !== -1) {
+                            const cellTeam = XLSX.utils.encode_cell({r: rowNum, c: colIndex});
+                            ws[cellTeam] = { v: item.teamAllocations[teamName] || 0, t: 'n' };
+                        }
+                    });
+                }
+            });
+
+            const wbout = XLSX.write(workbook, {bookType:'xlsx', type:'array'});
+            const blob = new Blob([wbout], {type:'application/octet-stream'});
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `FWEE_재고관리_${new Date().toISOString().split('T')[0]}.xlsx`;
+            link.click();
+        }
+
+        // 필터 및 정렬
+        function applyFilters() {
+            const filter = document.getElementById('statusFilter').value;
+            const rows = document.querySelectorAll('#requestTableBody tr');
+            
+            rows.forEach(row => {
+                const badges = row.querySelector('td:nth-child(12)').textContent;
+                let show = true;
+                
+                if (filter === 'available') {
+                    show = badges.includes('✅ 가능');
+                } else if (filter === 'insufficient') {
+                    show = badges.includes('❌ 불가');
+                } else if (filter === 'code-change') {
+                    show = badges.includes('코드변경');
+                } else if (filter === 'recheck') {
+                    show = badges.includes('재검토');
+                }
+                
+                row.style.display = show ? '' : 'none';
+            });
+        }
+
+        function applySorting() {
+            const sortBy = document.getElementById('sortBy').value;
+            if (sortBy === 'none') {
+                updateRequestTable();
+                return;
+            }
+
+            const sorted = [...requestItems];
+            
+            if (sortBy === 'code-asc') {
+                sorted.sort((a, b) => a.code.localeCompare(b.code));
+            } else if (sortBy === 'code-desc') {
+                sorted.sort((a, b) => b.code.localeCompare(a.code));
+            } else if (sortBy === 'qty-asc') {
+                sorted.sort((a, b) => a.quantity - b.quantity);
+            } else if (sortBy === 'qty-desc') {
+                sorted.sort((a, b) => b.quantity - a.quantity);
+            } else if (sortBy === 'status') {
+                sorted.sort((a, b) => {
+                    if (a.canShip && !b.canShip) return -1;
+                    if (!a.canShip && b.canShip) return 1;
+                    return 0;
+                });
+            }
+            
+            requestItems = sorted;
+            updateRequestTable();
+        }
+
+        function applyDashboardFilter() {
+            const filter = document.getElementById('dashboardFilter').value;
+            const rows = document.querySelectorAll('#dashboardTableBody tr');
+            
+            rows.forEach(row => {
+                const stockText = row.querySelector('td:nth-child(6)')?.textContent || '';
+                const statusText = row.querySelector('td:nth-child(7)')?.textContent || '';
+                const allocated = row.querySelector('td:nth-child(3)')?.textContent || '';
+                
+                let show = true;
+                
+                if (filter === 'available') {
+                    show = statusText.includes('재고충분');
+                } else if (filter === 'low') {
+                    show = statusText.includes('재고부족');
+                } else if (filter === 'out') {
+                    show = statusText.includes('품절');
+                } else if (filter === 'allocated') {
+                    show = allocated.includes('O');
+                }
+                
+                row.style.display = show ? '' : 'none';
+            });
+        }
+
+        function applyDashboardSort() {
+            const sortBy = document.getElementById('dashboardSort').value;
+            if (sortBy === 'none') {
+                updateDashboard();
+                return;
+            }
+
+            const sorted = [...inventoryData];
+            
+            if (sortBy === 'code-asc') {
+                sorted.sort((a, b) => a.code.localeCompare(b.code));
+            } else if (sortBy === 'code-desc') {
+                sorted.sort((a, b) => b.code.localeCompare(a.code));
+            } else if (sortBy === 'stock-asc') {
+                sorted.sort((a, b) => a.realAvailableStock - b.realAvailableStock);
+            } else if (sortBy === 'stock-desc') {
+                sorted.sort((a, b) => b.realAvailableStock - a.realAvailableStock);
+            }
+            
+            inventoryData = sorted;
+            updateDashboard();
+        }
+
+        function filterDashboardTable() {
+            const searchValue = document.getElementById('dashboardSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('#dashboardTableBody tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchValue) ? '' : 'none';
+            });
+        }
+
+        // 대시보드 업데이트
+        function updateDashboard() {
+            if (!inventoryData.length) return;
+
+            const totalSKU = inventoryData.length;
+            let availableSKU = 0;
+            let lowStockSKU = 0;
+            let outOfStockSKU = 0;
+
+            let tableHTML = '';
+            inventoryData.forEach(item => {
+                const stock = item.realAvailableStock;
+                
+                if (stock > 100) availableSKU++;
+                else if (stock > 0) lowStockSKU++;
+                else outOfStockSKU++;
+
+                const statusBadge = stock > 100 ? 
+                    '<span class="badge badge-success">재고충분</span>' :
+                    stock > 0 ?
+                    '<span class="badge badge-warning">재고부족</span>' :
+                    '<span class="badge badge-danger">품절</span>';
+                
+                const allocatedBadge = item.isAllocated ? 
+                    '<span class="badge badge-info">O</span>' : 
+                    '<span class="badge" style="background: #e9ecef;">-</span>';
+
+                tableHTML += `
+                    <tr>
+                        <td>${item.code}</td>
+                        <td>${item.name}</td>
+                        <td>${allocatedBadge}</td>
+                        <td>${item.availableStock}</td>
+                        <td>${item.safetyStock}</td>
+                        <td><strong>${stock}</strong></td>
+                        <td>${statusBadge}</td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('totalSKU').textContent = totalSKU;
+            document.getElementById('availableSKU').textContent = availableSKU;
+            document.getElementById('lowStockSKU').textContent = lowStockSKU;
+            document.getElementById('outOfStockSKU').textContent = outOfStockSKU;
+            document.getElementById('dashboardTableBody').innerHTML = tableHTML;
+        }
+
+        // 드래그 앤 드롭
+        const uploadArea = document.getElementById('uploadArea');
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                document.getElementById('inventoryFile').files = files;
+                handleFileUpload({target: {files: files}}, 'inventory');
+            }
+        });
+    </script>
+</body>
+</html>
